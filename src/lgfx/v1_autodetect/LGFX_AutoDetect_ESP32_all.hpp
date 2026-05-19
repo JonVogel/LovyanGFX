@@ -1315,29 +1315,16 @@ namespace lgfx
             p->light(_create_pwm_backlight(GPIO_NUM_47, 0, 12000));
           }
 
-          {
-            auto t = new lgfx::Touch_GT911();
-            auto cfg = t->config();
-            cfg.pin_int  = GPIO_NUM_3;
-            cfg.pin_sda  = GPIO_NUM_8;
-            cfg.pin_scl  = GPIO_NUM_18;
-            cfg.i2c_addr = 0x14;
-            cfg.i2c_port = I2C_NUM_0;
-            cfg.x_min    = 0;
-            cfg.x_max    = 319;
-            cfg.y_min    = 0;
-            // Max-y = 239 + 40 pixels for "red" touch point below LCD active area
-            cfg.y_max    = 279;
-            cfg.offset_rotation = 2;
-            cfg.bus_shared = false;
-            t->config(cfg);
-            if (!t->init())
-            {
-              cfg.i2c_addr = 0x5D; // addr change (0x14 or 0x5D)
-              t->config(cfg);
-            }
-            p->touch(t);
-          }
+          // Touch_GT911 disabled. The Box-3 V3's GT911 shares I2C_NUM_0
+          // (SDA=8, SCL=18) with the ES8311 audio codec, and IDF v5.x's
+          // new i2c_master driver can't have two clients installing their
+          // own bus on the same port. Wire (used by audio.cpp) would
+          // fail with ESP_ERR_INVALID_STATE the moment LovyanGFX claimed
+          // the port for touch. Box-3 V3's touch panel was also failing
+          // to ACK at boot ("i2c read error : read timeout"), so we're
+          // not losing functionality the simulator uses. If touch is
+          // ever needed, the right fix is to share a single bus handle
+          // between LovyanGFX and audio.cpp rather than re-enable this.
         }
       };
 

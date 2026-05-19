@@ -39,7 +39,13 @@ endif()
 
 
 ### If you use arduino-esp32 components, please activate next comment line.
-# list(APPEND COMPONENT_REQUIRES arduino-esp32)
+# We DO use arduino-esp32 (as a managed component, wrapped by our local
+# components/arduino/ shim). Without this, LovyanGFX's LGFXBase compiles
+# WITHOUT the ARDUINO macro, so its `class LGFXBase : public Print` base
+# class is omitted. main.cpp meanwhile sees ARDUINO defined and inherits
+# Print -> the object layout disagrees between the two TUs, and
+# setPanel/getPanel write/read `_panel` at different offsets.
+list(APPEND COMPONENT_REQUIRES arduino)
 
 
 message(STATUS "LovyanGFX use components = ${COMPONENT_REQUIRES}")
