@@ -65,6 +65,7 @@ namespace lgfx
     , board_LoLinS3Pro
     , board_ESP32_S3_BOX_V3
     , board_Guition_ESP32_2432W328
+    , board_ESP32_S3_USB_OTG
     };
   }
   using namespace boards;

@@ -1329,6 +1329,45 @@ namespace lgfx
       };
 
 
+      // Espressif ESP32-S3-USB-OTG dev board. 1.3" 240x240 ST7789 LCD.
+      // https://docs.espressif.com/projects/espressif-esp-dev-kits/en/latest/esp32s3/esp32-s3-usb-otg/index.html
+      // Pins from the board schematic: SDA/MOSI=GPIO7, SCLK=GPIO6,
+      // DC=GPIO4, CS=GPIO5, RST=GPIO8, BL=GPIO9. MISO is unused (the
+      // ST7789 is write-only in this board's wiring).
+      struct _detector_ESP32_S3_USB_OTG_t : public _detector_spi_t
+      {
+        constexpr _detector_ESP32_S3_USB_OTG_t(void) :
+        _detector_spi_t
+        { board_t::board_ESP32_S3_USB_OTG
+        , 0x04, 0xFF, 0x85 // ST7789 (RDDID returns 0x?? 0x85 0x52)
+        , 40000000, 16000000
+        , GPIO_NUM_7      // MOSI
+        , (gpio_num_t)-1  // MISO (unused; ST7789 write-only here)
+        , GPIO_NUM_6      // SCLK
+        , GPIO_NUM_4      // DC
+        , GPIO_NUM_5      // CS
+        , GPIO_NUM_8      // RST
+        , (gpio_num_t)-1  // TF CARD CS
+        , 0               // SPI MODE
+        , false           // SPI 3wire
+        , SPI2_HOST       // SPI HOST
+        } {}
+
+        void setup(_detector_result_t* result) const override
+        {
+          ESP_LOGI(LIBRARY_NAME, "[Autodetect] ESP32_S3_USB_OTG");
+          auto p = new Panel_ST7789();
+          result->panel = p;
+          {
+            // 240x240 panel; no offset adjustments needed on this board.
+            // PWM backlight on GPIO9, channel 7, ~12 kHz to avoid audible
+            // whine. Matches the arduino-cli .ino's setBrightness path.
+            p->light(_create_pwm_backlight(GPIO_NUM_9, 7, 12000));
+          }
+        }
+      };
+
+
       struct _detector_Makerfabs_ESP32_S3_TFT_Touch_SPI_t : public _detector_spi_t
       {
         constexpr _detector_Makerfabs_ESP32_S3_TFT_Touch_SPI_t(void) :
@@ -3369,6 +3408,7 @@ namespace lgfx
       static constexpr const _detector_ESP32_S3_BOX_t                            detector_ESP32_S3_BOX;
       static constexpr const _detector_ESP32_S3_BOX_Lite_t                       detector_ESP32_S3_BOX_Lite;
       static constexpr const _detector_ESP32_S3_BOX_V3_t                         detector_ESP32_S3_BOX_V3;
+      static constexpr const _detector_ESP32_S3_USB_OTG_t                        detector_ESP32_S3_USB_OTG;
       static constexpr const _detector_Makerfabs_ESP32_S3_TFT_Touch_SPI_t        detector_Makerfabs_ESP32_S3_TFT_Touch_SPI;
       static constexpr const _detector_Makerfabs_ESP32_S3_TFT_Touch_Parallel16_t detector_Makerfabs_ESP32_S3_TFT_Touch_Parallel16;
       static constexpr const _detector_wywy_ESP32S3_HMI_DevKit_t                 detector_wywy_ESP32S3_HMI_DevKit;
@@ -3393,6 +3433,9 @@ namespace lgfx
 #endif
 #if defined ( LGFX_AUTODETECT ) || defined ( LGFX_ESP32_S3_BOX_V3 )
         &detector_ESP32_S3_BOX_V3,
+#endif
+#if defined ( LGFX_AUTODETECT ) || defined ( LGFX_ESP32_S3_USB_OTG )
+        &detector_ESP32_S3_USB_OTG,
 #endif
 #if defined ( LGFX_AUTODETECT ) || defined ( LGFX_MAKERFABS_TFT_TOUCH_SPI )
         &detector_Makerfabs_ESP32_S3_TFT_Touch_SPI,
