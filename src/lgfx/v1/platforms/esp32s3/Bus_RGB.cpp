@@ -340,7 +340,16 @@ namespace lgfx
 
     dev->lc_dma_int_ena.val = 1;
 
-    int isr_flags = LGFX_INTR_FLAGS; // ESP_INTR_FLAG_INTRDISABLED | ESP_INTR_FLAG_SHARED;
+    // Re-add ESP_INTR_FLAG_SHARED for the LCD_CAM allocation. LovyanGFX's
+    // LGFX_INTR_FLAGS macro drops SHARED on ESP-IDF v5 because SPI
+    // master/slave rejects it (per the comment above), but LCD_CAM's
+    // interrupt source IS shared-capable. On an arduino-esp32-as-
+    // component build, the non-shared L1/L2/L3 slots are all consumed
+    // by IDF's boot-time init before user code runs, so esp_intr_alloc
+    // fails with "No free interrupt inputs for LCD_CAM" and the display
+    // shows one thin line of the framebuffer (initial DMA fill; no
+    // re-arm because the ISR was never installed).
+    int isr_flags = LGFX_INTR_FLAGS | ESP_INTR_FLAG_SHARED;
 
 #if SOC_LCDCAM_RGB_LCD_SUPPORTED
   auto sigs = LGFX_LCD_RGB_SIG(_cfg.port);
